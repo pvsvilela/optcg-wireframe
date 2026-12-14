@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo v4 · App de decks, partidas e torneios</title>
+<style>
+/* ==========================================================================
+   TOKENS E RESET BASE (Wireframe Grayscale de Baixa Fidelidade)
+   ========================================================================== */
+:root {
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --phone-bg: #fafafa;
+  --text: #18181b;
+  --text-muted: #52525b;
+  --border: #d4d4d8;
+  --border-strong: #52525b;
+  --border-mid: #a1a1aa;
+  --accent: #18181b;
+  --accent-contrast: #ffffff;
+  --radius: 8px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html, body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   LAYOUT WORKBENCH (3 COLUNAS RESPONSIVAS)
+   ========================================================================== */
+.wf-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 300px;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1120px) {
+  .wf-layout {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+  .wf-notes {
+    grid-column: 1 / -1;
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .wf-layout {
+    grid-template-columns: 1fr;
+  }
+  .wf-side {
+    position: static;
+    max-height: 360px;
+  }
+}
+
+.wf-side, .wf-notes {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   SIDEBAR ESQUERDA (ÁRVORE DE TELAS)
+   ========================================================================== */
+.wf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.wf-version {
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: #27272a;
+  background: #f4f4f5;
+  flex: none;
+}
+
+.wf-search {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 6px;
+  font-size: 13px;
+  background: #ffffff;
+  color: var(--text);
+}
+
+textarea.wf-search {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.wf-block {
+  margin-top: 14px;
+}
+
+.wf-block-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3f3f46;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 4px 2px;
+}
+
+.wf-count {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-transform: none;
+}
+
+.wf-tree-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.wf-tree-item:hover {
+  background: #f4f4f5;
+}
+
+.wf-tree-item[aria-current="true"] {
+  border-color: var(--accent);
+  background: #f4f4f5;
+  font-weight: 600;
+}
+
+.wf-new {
+  font-size: 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 3px;
+  padding: 1px 4px;
+  color: #27272a;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* ==========================================================================
+   PALCO CENTRAL E SIMULADOR MOBILE (390 x 844)
+   ========================================================================== */
+.wf-stage {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.wf-stage-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wf-stage-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.wf-stage-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.wf-phone {
+  width: 390px;
+  height: 844px;
+  max-width: 100%;
+  border: 2px solid var(--border-strong);
+  border-radius: 32px;
+  background: var(--phone-bg);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 460px) {
+  .wf-phone {
+    height: 760px;
+    border-radius: 24px;
+  }
+}
+
+.wf-status {
+  height: 30px;
+  padding: 0 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #3f3f46;
+  background: var(--phone-bg);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+.wf-screen {
+  flex: 1;
+  overflow-y: auto;
+  padding: 40px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: auto;
+}
+
+.wf-screen.has-tabbar {
+  padding-bottom: 88px;
+}
+
+.wf-screen.has-snack {
+  padding-bottom: 76px;
+}
+
+.wf-screen-anim {
+  animation: wfFadeIn 160ms ease;
+}
+
+@keyframes wfFadeIn {
+  from { opacity: 0.35; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   COMPONENTES DE WIREFRAME
+   ========================================================================== */
+.wf-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.wf-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.wf-muted {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wf-card {
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius);
+  padding: 12px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.wf-card[data-clickable="true"],
+.wf-card[data-go],
+.wf-card[data-go-deck],
+.wf-card[data-add],
+.wf-card[data-leader] {
+  cursor: pointer;
+}
+
+.wf-card[data-clickable="true"]:hover,
+.wf-card[data-go]:hover,
+.wf-card[data-go-deck]:hover,
+.wf-card[data-add]:hover,
+.wf-card[data-leader]:hover {
+  background: #f4f4f5;
+}
+
+.wf-card[data-weight="primary"],
+.wf-card[data-selected="true"] {
+  border: 2px solid var(--accent);
+}
+
+.wf-card[data-weight="tertiary"] {
+  border-style: dashed;
+}
+
+.wf-card h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wf-btn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.wf-btn:hover {
+  opacity: 0.9;
+}
+
+.wf-btn[data-variant="secondary"] {
+  background: #ffffff;
+  color: var(--text);
+}
+
+.wf-btn[data-variant="secondary"]:hover {
+  background: #f4f4f5;
+}
+
+.wf-btn[data-variant="ghost"] {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border-mid);
+}
+
+.wf-btn[data-variant="ghost"]:hover {
+  background: #f4f4f5;
+}
+
+.wf-btn[data-variant="destructive"] {
+  background: #27272a;
+  color: #ffffff;
+  border: 1px dashed #18181b;
+}
+
+.wf-btn:disabled {
+  background: #e4e4e7;
+  color: #71717a;
+  border-color: #d4d4d8;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.wf-btn-sm {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+.wf-link-btn {
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
+  width: fit-content;
+}
+
+.wf-link-btn:hover {
+  color: var(--text);
+}
+
+.wf-banner {
+  border: 1px solid var(--border-mid);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  background: #f4f4f5;
+}
+
+.wf-banner[data-go] {
+  cursor: pointer;
+}
+
+.wf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: #27272a;
+  background: #ffffff;
+  width: fit-content;
+}
+
+.wf-pill[data-kind="dashed"] {
+  border-style: dashed;
+}
+
+.wf-pill[data-active="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.wf-chip-btn {
+  cursor: pointer;
+}
+
+.wf-chip-btn:hover {
+  background: #e4e4e7;
+}
+
+.wf-counter {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wf-counter-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.wf-divider {
+  height: 1px;
+  background: var(--border);
+  width: 100%;
+  flex: none;
+}
+
+.wf-img {
+  width: 56px;
+  height: 72px;
+  border: 1px solid #71717a;
+  border-radius: 4px;
+  position: relative;
+  flex: none;
+  background: repeating-linear-gradient(45deg, #fafafa 0 6px, #e4e4e7 6px 7px);
+  overflow: hidden;
+}
+
+.wf-img::before, .wf-img::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 85%;
+  height: 1px;
+  background: #71717a;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.wf-img::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.wf-img--lg {
+  width: 100%;
+  height: 110px;
+}
+
+.wf-progress {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.wf-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+}
+
+.wf-dot[data-state="done"] {
+  background: var(--border-strong);
+}
+
+.wf-dot[data-state="now"] {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px #d4d4d8;
+}
+
+.wf-tabbar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  border-top: 1px solid var(--border-mid);
+  background: #ffffff;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  z-index: 15;
+}
+
+.wf-tabbar button {
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+  color: #52525b;
+  cursor: pointer;
+  padding: 8px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+}
+
+.wf-tabbar button[aria-current="true"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.wf-tabbar .wf-center {
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  border-radius: 999px;
+  width: 52px;
+  height: 52px;
+  margin-top: -22px;
+  justify-self: center;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.wf-fab-counter {
+  position: sticky;
+  bottom: 8px;
+  align-self: flex-end;
+  border: 2px solid var(--accent);
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  z-index: 5;
+}
+
+.wf-snack {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 16px;
+  background: var(--accent);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  z-index: 20;
+}
+
+.wf-snack button {
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  text-decoration: underline;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wf-list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e4e4e7;
+  font-size: 14px;
+  width: 100%;
+  text-align: left;
+}
+
+.wf-list-row[data-go] {
+  cursor: pointer;
+}
+
+.wf-list-row[data-go]:hover {
+  background: #f4f4f5;
+  padding-left: 4px;
+  padding-right: 4px;
+  border-radius: 4px;
+}
+
+.wf-hatch {
+  background: repeating-linear-gradient(135deg, #fafafa 0 5px, #d4d4d8 5px 6px);
+  border: 1px solid #71717a;
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 12px;
+}
+
+.wf-diff-col {
+  flex: 1;
+  border: 1px solid var(--border-mid);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  background: #ffffff;
+}
+
+.wf-diff-col h4 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+/* ==========================================================================
+   PAINEL DIREITO (ANOTAÇÕES)
+   ========================================================================== */
+.wf-notes h4 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #3f3f46;
+}
+
+.wf-notes h4:first-child {
+  margin-top: 0;
+}
+
+.wf-notes ul {
+  padding-left: 18px;
+  font-size: 13px;
+  color: #27272a;
+  display: grid;
+  gap: 4px;
+}
+
+.wf-mudou {
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 12px;
+  margin-top: 14px;
+  background: #fafafa;
+}
+
+/* ==========================================================================
+   MODAIS (<dialog>) E TOASTS
+   ========================================================================== */
+dialog.wf-dialog {
+  width: min(540px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+dialog.wf-dialog::backdrop {
+  background: rgba(24, 24, 27, 0.55);
+}
+
+.wf-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.wf-dialog-head h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.wf-dialog-head p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.wf-dialog-body {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.wf-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.wf-map-block {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #3f3f46;
+  margin: 14px 0 6px;
+}
+
+.wf-map-item {
+  border-bottom: 1px solid #e4e4e7;
+  padding: 6px 4px;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.wf-map-item button {
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.wf-map-item button:hover {
+  text-decoration: underline;
+}
+
+.wf-diamond {
+  border: 1px dashed var(--border-strong);
+  background: #fafafa;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.wf-diamond strong {
+  display: block;
+}
+
+.wf-toaster {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  width: min(320px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.wf-toast {
+  pointer-events: auto;
+  background: #18181b;
+  color: #ffffff;
+  border: 1px solid #3f3f46;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.wf-toast[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+</style>
+</head>
+<body>
+
+<div class="wf-layout">
+  <!-- COLUNA ESQUERDA: ÁRVORE DE TELAS -->
+  <aside class="wf-side" aria-label="Árvore de telas">
+    <div class="wf-head">
+      <div>
+        <p class="wf-title" style="font-size:15px;">Protótipo v4 · 51 telas</p>
+        <p class="wf-muted">Wireframe de baixa fidelidade</p>
+      </div>
+      <span class="wf-version">v4</span>
+    </div>
+    <input class="wf-search" id="searchInput" type="search" placeholder="Buscar tela por nome" aria-label="Buscar tela por nome">
+    <div id="tree"></div>
+    <div class="wf-divider" style="margin:14px 0;"></div>
+    <button type="button" class="wf-btn" data-variant="secondary" id="openMap" style="width:100%;">Ver mapa de navegação</button>
+  </aside>
+
+  <!-- COLUNA CENTRAL: PALCO E SIMULADOR MOBILE -->
+  <main class="wf-stage">
+    <div class="wf-stage-head">
+      <div>
+        <h1 class="wf-stage-title" id="stageTitle"></h1>
+        <p class="wf-stage-sub" id="stageSub"></p>
+      </div>
+      <span class="wf-pill" id="stageBlock"></span>
+    </div>
+
+    <div class="wf-phone" id="phone">
+      <div class="wf-status">
+        <span>9:41</span>
+        <span>●●● 5G</span>
+      </div>
+      <div class="wf-screen" id="screen"></div>
+      <nav class="wf-tabbar" id="tabbar" aria-label="Navegação principal" hidden>
+        <button type="button" data-tab="decks">Decks</button>
+        <button type="button" data-tab="registrar" class="wf-center" aria-label="Registrar partida">+</button>
+        <button type="button" data-tab="historico">Histórico</button>
+        <button type="button" data-tab="analise">Análise</button>
+        <button type="button" data-tab="amigos">Amigos</button>
+      </nav>
+    </div>
+  </main>
+
+  <!-- COLUNA DIREITA: ANOTAÇÕES DA TELA ATIVA -->
+  <aside class="wf-notes" aria-label="Anotações da tela">
+    <h4>Componentes</h4>
+    <ul id="notesComp"></ul>
+    <h4>Estados</h4>
+    <ul id="notesEst"></ul>
+    <h4>Interações</h4>
+    <ul id="notesInt"></ul>
+    <div id="mudou"></div>
+  </aside>
+</div>
+
+<!-- MODAL: MAPA DE NAVEGAÇÃO -->
+<dialog class="wf-dialog" id="mapDialog">
+  <div class="wf-dialog-inner">
+    <div class="wf-dialog-head">
+      <h2>Mapa de navegação · v4</h2>
+      <p>Todas as 51 telas agrupadas em 9 blocos e os 4 losangos de decisão do produto.</p>
+    </div>
+    <div class="wf-dialog-body" id="mapBody"></div>
+    <div class="wf-dialog-foot">
+      <button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" id="closeMapBtn">Fechar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- MODAL: SAIR DA EDIÇÃO COM ALTERAÇÕES (TELA 18) -->
+<dialog class="wf-dialog" id="exitDialog">
+  <div class="wf-dialog-inner">
+    <div class="wf-dialog-head">
+      <h2>Sair com alterações?</h2>
+      <p>O rascunho atual do deck ainda não foi salvo. Escolha o que deseja fazer.</p>
+    </div>
+    <div class="wf-dialog-foot">
+      <button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" id="exitContinue">Continuar editando</button>
+      <button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" id="exitDiscard">Descartar</button>
+      <button type="button" class="wf-btn wf-btn-sm" id="exitSave">Salvar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- CONTAINER DE TOASTS -->
+<div class="wf-toaster" id="toaster" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ========================================================================
+     1. DADOS E ESTADO INTERATIVO DO PROTÓTIPO
+     ======================================================================== */
+  var BLOCKS = [
+    { id: 1, name: "Entrada e acesso" },
+    { id: 2, name: "Primeiro deck" },
+    { id: 3, name: "Decks" },
+    { id: 4, name: "Registro de partida" },
+    { id: 5, name: "Amigos" },
+    { id: 6, name: "Torneios" },
+    { id: 7, name: "Histórico e análise" },
+    { id: 8, name: "Conta e confirmações" },
+    { id: 9, name: "Sistema" }
+  ];
+
+  /* Base de 40 cartas já adicionadas + 6 visíveis somando 6 = 46/50 inicial */
+  var BASE_DECK_CARDS = 40;
+  var CARDS = [
+    { code: "OP01-001", name: "Monkey D. Luffy", cost: 0, power: 5000, color: "Vermelho", qty: 2 },
+    { code: "OP01-013", name: "Usopp", cost: 2, power: 4000, color: "Vermelho", qty: 1 },
+    { code: "OP01-016", name: "Nami", cost: 1, power: 3000, color: "Vermelho", qty: 1 },
+    { code: "OP01-024", name: "Roronoa Zoro", cost: 3, power: 5000, color: "Vermelho", qty: 1 },
+    { code: "OP01-030", name: "Sanji", cost: 2, power: 4000, color: "Vermelho", qty: 1 },
+    { code: "OP01-040", name: "Portgas D. Ace", cost: 2, power: 5000, color: "Vermelho", qty: 0 }
+  ];
+
+  var LEADERS = {
+    Luffy: { name: "Luffy", cor: "Vermelho", vida: 5, atributo: "Strike" },
+    Zoro: { name: "Zoro", cor: "Verde", vida: 5, atributo: "Slash" }
+  };
+
+  var MATCHES = [
+    { dia: "Hoje", hora: "19:40", evento: "Loja Calabouço", oponente: "Verde · Zoro", res: "Vitória", estado: "" },
+    { dia: "Hoje", hora: "18:12", evento: "Contra amigo", oponente: "Roxo · Enel", res: "Derrota", estado: "Pendente" },
+    { dia: "Ontem", hora: "21:03", evento: "Torneio Local", oponente: "Azul · Kaido", res: "Vitória", estado: "Confirmado" }
+  ];
+
+  var DECKS = [
+    { nome: "Luffy Vermelho", versao: "v4", wr: "58%", n: 36, legal: "Legal" },
+    { nome: "Zoro Verde", versao: "v2", wr: null, faltam: 7, legal: "Legal" },
+    { nome: "Enel Roxo", versao: "v1", wr: "47%", n: 14, legal: "Ban list 2025" }
+  ];
+
+  /* Estado persistente em memória durante a sessão de teste */
+  var appState = {
+    selectedLeader: "Luffy",
+    bo3: ["V", "D", "V"],
+    eventPhase: "Suíça",
+    localRound: 2,
+    confTab: "pendentes",
+    friendMatchStatus: "contestado",
+    importPendencies: 1,
+    oppLeaderInput: ""
+  };
+
+  function getDeckTotal() {
+    return BASE_DECK_CARDS + CARDS.reduce(function (acc, c) { return acc + c.qty; }, 0);
+  }
+
+  /* ========================================================================
+     2. SISTEMA DE TOASTS
+     ======================================================================== */
+  function showToast(message) {
+    var toaster = document.getElementById("toaster");
+    var el = document.createElement("div");
+    el.className = "wf-toast";
+    el.textContent = message;
+    toaster.appendChild(el);
+    requestAnimationFrame(function () {
+      el.setAttribute("data-visible", "true");
+    });
+    setTimeout(function () {
+      el.setAttribute("data-visible", "false");
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 220);
+    }, 2600);
+  }
+
+  /* ========================================================================
+     3. DEFINIÇÃO DAS 51 TELAS (BLOCOS 1 A 9)
+     ======================================================================== */
+  var SCREENS = [];
+  function reg(id, title, block, opts) {
+    SCREENS.push(Object.assign({ id: id, title: title, block: block, sub: "" }, opts));
+  }
+
+  /* -------------------- BLOCO 1 · ENTRADA E ACESSO (01–05) -------------------- */
+  reg(1, "Verificação de sessão", 1, {
+    sub: "Entrada silenciosa enquanto a sessão é validada",
+    comp: ["Marca placeholder", "Barra de progresso fina", "Versão no rodapé"],
+    est: ["Conexão lenta acima de 2s", "Falha de rede com entrar offline"],
+    int: ["Sessão válida leva a 05", "Sem sessão leva a 02"],
+    render: function () {
+      return '<div class="wf-topbar" style="margin-top:110px;justify-content:center;"><div class="wf-img" style="width:72px;height:72px;"></div></div>' +
+        '<p class="wf-title" style="text-align:center;">OPTCG Tracker</p>' +
+        '<div style="height:4px;background:#e4e4e7;border-radius:2px;overflow:hidden;"><div style="width:65%;height:100%;background:#52525b;"></div></div>' +
+        '<p class="wf-muted" style="text-align:center;margin-top:auto;">Versão 4.0.0</p>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-go="2" style="margin-top:8px;">Simular sem sessão → Login</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="5">Simular sessão válida → Home</button>';
+    }
+  });
+
+  reg(2, "Login", 1, {
+    sub: "Entrada com e-mail, social ou convidado",
+    comp: ["Campos e-mail e senha com revelar", "Botões Entrar, Google e Apple", "Divisor ou, links de conta", "Entrar como convidado"],
+    est: ["Credencial inválida em linha", "Bloqueio temporário", "Carregando no botão"],
+    int: ["Criar conta leva a 03", "Esqueci senha leva a 04", "Convidado leva a 05"],
+    render: function () {
+      return '<h2 class="wf-title" style="margin-top:20px;">Entrar</h2>' +
+        '<div class="field"><label class="wf-muted" for="fEmail">E-mail</label><input id="fEmail" class="wf-search" style="margin-top:0" placeholder="voce@email.com"></div>' +
+        '<div class="field"><label class="wf-muted" for="fPass">Senha</label><input id="fPass" class="wf-search" style="margin-top:0" type="password" placeholder="••••••••"></div>' +
+        '<p class="wf-muted">Credencial inválida: confira o e-mail digitado.</p>' +
+        '<button type="button" class="wf-btn" data-go="5">Entrar</button>' +
+        '<div class="wf-divider"></div><p class="wf-muted" style="text-align:center;">ou</p>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="5">Continuar com Google</button>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="5">Continuar com Apple</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="4">Esqueci minha senha</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="3">Criar conta</button>' +
+        '<button type="button" class="wf-btn" data-variant="ghost" data-go="5">Entrar como convidado</button>';
+    }
+  });
+
+  reg(3, "Cadastro", 1, {
+    sub: "Criação de conta com força de senha",
+    comp: ["Nome, e-mail e senha", "Medidor de força em três segmentos", "Checkbox de termos", "Botão Criar conta"],
+    est: ["E-mail já existente com oferta de login", "Senha fraca com dica progressiva"],
+    int: ["Criar conta leva a 05", "Já tenho conta volta a 02"],
+    render: function () {
+      return '<h2 class="wf-title" style="margin-top:24px;">Criar conta</h2>' +
+        '<div class="field"><label class="wf-muted" for="cNome">Nome</label><input id="cNome" class="wf-search" style="margin-top:0" placeholder="Opcional"></div>' +
+        '<div class="field"><label class="wf-muted" for="cEmail">E-mail</label><input id="cEmail" class="wf-search" style="margin-top:0" placeholder="voce@email.com"></div>' +
+        '<div class="field"><label class="wf-muted" for="cPass">Senha</label><input id="cPass" class="wf-search" style="margin-top:0" type="password" placeholder="Mínimo 8 caracteres"></div>' +
+        '<div class="row gap-1"><span class="wf-hatch" style="flex:1;height:8px;padding:0;"></span><span class="wf-hatch" style="flex:1;height:8px;padding:0;"></span><span style="flex:1;height:8px;border:1px solid #a1a1aa;border-radius:4px;"></span></div>' +
+        '<label class="wf-muted row gap-2" style="cursor:pointer;"><input type="checkbox" checked> Aceito os termos de uso</label>' +
+        '<button type="button" class="wf-btn" data-go="5">Criar conta</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="2">Já tenho conta</button>';
+    }
+  });
+
+  reg(4, "Recuperação de senha", 1, {
+    sub: "Envio de instruções sem revelar se a conta existe",
+    comp: ["Campo de e-mail", "Botão Enviar instruções", "Banner de confirmação"],
+    est: ["E-mail não encontrado sem revelar a conta"],
+    int: ["Enviar mostra banner de sucesso + toast", "Voltar leva a 02"],
+    render: function () {
+      return '<h2 class="wf-title" style="margin-top:24px;">Recuperar senha</h2>' +
+        '<div class="field"><label class="wf-muted" for="rEmail">E-mail</label><input id="rEmail" class="wf-search" style="margin-top:0" placeholder="voce@email.com"></div>' +
+        '<button type="button" class="wf-btn" data-action="enviar">Enviar instruções</button>' +
+        '<div class="wf-banner" data-result hidden>Se a conta existir, enviamos as instruções para o e-mail informado.</div>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="2">Voltar ao login</button>';
+    }
+  });
+
+  reg(5, "Home vazia com banner", 1, {
+    sub: "Estágio 1 do aviso de conta: informativo e dispensável",
+    comp: ["Header com Perfil", "Banner fino dispensável com X", "Três cards de pesos diferentes", "Barra inferior com Registrar central"],
+    est: ["Estágio 1 nunca bloqueia nada", "Biblioteca vazia"],
+    int: ["Buscar cartas leva a 06", "Importar por código leva a 10", "Abrir exemplo leva a 14", "Criar conta leva a 43", "Perfil leva a 49"],
+    render: function () {
+      return '<div class="wf-topbar"><span class="wf-pill">Início</span><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="49">Perfil</button></div>' +
+        '<div class="wf-banner" id="homeBanner"><span>Salve seu histórico em uma conta.</span><span class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-go="43">Criar conta</button><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-dismiss aria-label="Fechar banner">X</button></span></div>' +
+        '<h2 class="wf-title">Biblioteca vazia</h2>' +
+        '<p class="wf-muted">Monte seu primeiro deck para começar.</p>' +
+        '<div class="wf-card" data-weight="primary"><h3>Buscar cartas</h3><p class="wf-muted">Abra o banco de cartas e monte o deck.</p><button type="button" class="wf-btn" data-go="06">Buscar cartas</button></div>' +
+        '<div class="wf-card"><h3>Importar por código</h3><p class="wf-muted">Cole uma lista no formato de simulador.</p><button type="button" class="wf-btn" data-variant="secondary" data-go="10">Importar por código</button></div>' +
+        '<div class="wf-card" data-weight="tertiary"><h3>Abrir deck de exemplo</h3><p class="wf-muted">Veja um deck pronto para testar.</p><button type="button" class="wf-btn" data-variant="ghost" data-go="14">Abrir exemplo</button></div>';
+    }
+  });
+
+  /* -------------------- BLOCO 2 · PRIMEIRO DECK (06–13) -------------------- */
+  reg(6, "Busca no banco de cartas", 2, {
+    sub: "Montagem do deck com contador real e limite de 4 cópias",
+    comp: ["Campo de busca e chips de filtro", "Grade de 2 colunas com badge de quantidade", "Contador flutuante 46/50 sincronizado", "Botão Definir Leader e atalho offline"],
+    est: ["Inicia em 46/50 (40 base + 6 visíveis)", "5ª cópia bloqueia com aviso", "Ao atingir 50/50 habilita Salvar deck"],
+    int: ["Toque adiciona carta até 4 cópias", "Definir Leader leva a 08", "Ver estado offline leva a 09", "Salvar deck leva a 12"],
+    mudou: "Contador corrigido (46/50 real), trava na 5ª cópia com aviso e habilitação automática de Salvar deck ao atingir 50/50.",
+    render: function () {
+      var total = getDeckTotal();
+      var grid = CARDS.map(function (c) {
+        return '<div class="wf-card" data-add="' + c.code + '">' +
+          '<div class="wf-img wf-img--lg" style="height:80px;"></div>' +
+          '<strong style="font-size:12px;">' + c.code + '</strong>' +
+          '<span class="wf-muted" style="font-size:11px;">' + c.name + ' · C' + c.cost + ' · ' + c.power + '</span>' +
+          '<div class="row" style="justify-content:space-between;"><span class="wf-pill" data-qty="' + c.code + '">' + c.qty + '/4</span><span class="wf-muted" style="font-size:11px;">+ tocar</span></div>' +
+          '</div>';
+      }).join("");
+      return '<div class="wf-topbar">' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="5">Voltar</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="8">Leader: ' + appState.selectedLeader + '</button>' +
+        '</div>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Código ou nome da carta">' +
+        '<div class="row gap-1" style="justify-content:space-between;">' +
+        '<div class="row gap-1"><span class="wf-pill">Cor</span><span class="wf-pill">Tipo</span><span class="wf-pill">Custo</span></div>' +
+        '<button type="button" class="wf-link-btn" data-go="9">Ver estado offline</button>' +
+        '</div>' +
+        '<div class="wf-banner" id="limitInline" hidden>Limite de 4 cópias atingido para esta carta.</div>' +
+        '<p class="wf-muted">40 cartas base + cartas abaixo (toque para completar 50/50):</p>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' + grid + '</div>' +
+        '<div class="wf-fab-counter" id="deckCounter">' + total + '/50</div>' +
+        '<button type="button" class="wf-btn" id="saveDeck" data-go="12"' + (total < 50 ? ' disabled' : '') + '>Salvar deck</button>' +
+        '<div class="row" style="justify-content:space-between;">' +
+        '<button type="button" class="wf-link-btn" data-go="7">Ver feedback 5ª cópia</button>' +
+        '<button type="button" class="wf-link-btn" data-go="12">Ir para resumo</button>' +
+        '</div>';
+    }
+  });
+
+  reg(7, "Carta adicionada, feedback", 2, {
+    sub: "Limite de quatro cópias por carta",
+    comp: ["Badge de quantidade", "Aviso inline de limite", "Botões de teste"],
+    est: ["Quinta tentativa mostra limite de 4 cópias"],
+    int: ["Adicionar mostra toast", "Tentar 5ª cópia exibe banner inline"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="6">Voltar</button></div>' +
+        '<div class="wf-card"><div class="row gap-2"><div class="wf-img"></div><div><h3>Monkey D. Luffy</h3><span class="wf-muted">OP01-001 · 4/4 cópias</span></div></div>' +
+        '<div class="wf-banner" data-limit hidden>Limite de 4 cópias atingido para esta carta.</div>' +
+        '<div class="row gap-2"><button type="button" class="wf-btn wf-btn-sm" data-action="add">Adicionar</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-action="limit">Tentar 5ª cópia</button></div></div>' +
+        '<p class="wf-muted">Arraste o cartão para cima para remover uma cópia.</p>';
+    }
+  });
+
+  reg(8, "Seleção de Leader", 2, {
+    sub: "Grade apenas de Leaders com detalhe dinâmico",
+    comp: ["Grade de Leaders clicáveis", "Detalhe com cor, vida e atributo", "Aviso de cor", "Botão Confirmar"],
+    est: ["Cartas fora da cor do Leader geram aviso sem bloquear"],
+    int: ["Escolher Luffy ou Zoro atualiza detalhe", "Confirmar volta a 06"],
+    render: function () {
+      var l = LEADERS[appState.selectedLeader];
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="6">Voltar</button></div>' +
+        '<h2 class="wf-title">Selecionar Leader</h2>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="wf-card" data-leader="Luffy" data-selected="' + (appState.selectedLeader === "Luffy") + '"><div class="wf-img wf-img--lg" style="height:90px;"></div><strong>Luffy</strong><span class="wf-muted">Vermelho</span></div>' +
+        '<div class="wf-card" data-leader="Zoro" data-selected="' + (appState.selectedLeader === "Zoro") + '"><div class="wf-img wf-img--lg" style="height:90px;"></div><strong>Zoro</strong><span class="wf-muted">Verde</span></div>' +
+        '</div>' +
+        '<div class="wf-card" id="leaderDetail"><strong>' + l.name + '</strong><span class="wf-muted">Cor: ' + l.cor + ' · Vida: ' + l.vida + ' · Atributo: ' + l.atributo + '</span></div>' +
+        '<div class="wf-banner">Algumas cartas já adicionadas não são da cor do Leader.</div>' +
+        '<button type="button" class="wf-btn" data-go="6" style="margin-top:auto;">Confirmar</button>';
+    }
+  });
+
+  reg(9, "Busca offline", 2, {
+    sub: "Estado mais comum em evento presencial",
+    comp: ["Banner de offline com Tentar novamente", "Grade com carta cacheada normal", "Carta bloqueada com cadeado e opacidade reduzida"],
+    est: ["Cartas não cacheadas bloqueadas", "Cache local preservado"],
+    int: ["Tentar novamente mostra toast", "Toque em carta bloqueada avisa offline"],
+    render: function () {
+      return '<div class="wf-banner"><span>Sem conexão. Mostrando cartas salvas.</span><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-action="retry">Tentar novamente</button></div>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Código ou nome da carta">' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="wf-card" data-toast="Carta cacheada disponível"><div class="wf-img wf-img--lg" style="height:90px;"></div><strong>OP01-001</strong><span class="wf-muted">Luffy · cache</span></div>' +
+        '<div class="wf-card" style="opacity:0.45;" data-toast="Carta não disponível offline"><div class="wf-img wf-img--lg" style="height:90px;"></div><strong>🔒 OP05-077</strong><span class="wf-muted">Não cacheada</span></div>' +
+        '</div>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="6" style="margin-top:auto;">Voltar à busca</button>';
+    }
+  });
+
+  reg(10, "Importar por código", 2, {
+    sub: "Colar lista no formato de simulador e validar",
+    comp: ["Área de texto grande", "Placeholder formato simulador", "Banner de linha inválida", "Botão Validar"],
+    est: ["Campo vazio com exemplo", "Linha inválida destacada por número de linha"],
+    int: ["Validar leva a 11", "Ajuda exibe instrução em toast"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="5">Voltar</button><button type="button" class="wf-link-btn" data-toast="Cole listas no formato: 4x OP01-001">Ajuda</button></div>' +
+        '<h2 class="wf-title">Importar por código</h2>' +
+        '<textarea class="wf-search" rows="6" placeholder="1x OP01-001&#10;4x OP01-013&#10;4x OP01-016"></textarea>' +
+        '<p class="wf-muted">Formato: quantidade, espaço e código da carta.</p>' +
+        '<div class="wf-banner">Linha 3: código não reconhecido.</div>' +
+        '<button type="button" class="wf-btn" data-go="11" style="margin-top:auto;">Validar</button>';
+    }
+  });
+
+  reg(11, "Revisão da importação", 2, {
+    sub: "Losango 1: cartas reconhecidas vs. não reconhecidas",
+    comp: ["Lista com rótulos", "Borda tracejada para não reconhecidas", "Botão Ignorar funcional", "Contador de pendências"],
+    est: ["Sugestão de correspondência por linha", "Salvar assim mesmo com aviso de deck incompleto"],
+    int: ["Ignorar remove o card da tela", "Salvar assim mesmo leva a 12"],
+    render: function () {
+      var pendCard = appState.importPendencies > 0
+        ? '<div class="wf-card" id="unrecCard" style="border-style:dashed;"><strong>3x OP09-XXX</strong><span class="wf-pill" data-kind="dashed">Não reconhecida</span><span class="wf-muted">Sugestão: OP09-010</span><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-action="ignore-card">Ignorar</button></div>'
+        : '<div class="wf-banner">Nenhuma pendência restante na lista.</div>';
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="10">Voltar</button></div>' +
+        '<h2 class="wf-title">Revisar importação</h2>' +
+        '<div class="wf-card"><strong>4x OP01-001 Luffy</strong><span class="wf-pill">Reconhecida</span></div>' +
+        pendCard +
+        '<p class="wf-muted" id="pendCount">Pendências: ' + appState.importPendencies + ' linha(s)</p>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="12" style="margin-top:auto;">Salvar assim mesmo</button>';
+    }
+  });
+
+  reg(12, "Resumo e salvar", 2, {
+    sub: "Contagem final e selo de legalidade",
+    comp: ["Arte placeholder do Leader", "Contador 50/50", "Selo Legal", "Campo nome", "Formato Padrão"],
+    est: ["Ilegal com lista do que sair", "Incompleto com aviso"],
+    int: ["Salvar deck leva a 13", "Voltar leva a 06"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="6">Voltar</button><span class="wf-pill">Legal</span></div>' +
+        '<div class="wf-img wf-img--lg"></div>' +
+        '<div class="wf-counter">50/50 <span class="wf-counter-label">cartas</span></div>' +
+        '<div class="field"><label class="wf-muted" for="deckName">Nome do deck</label><input id="deckName" class="wf-search" style="margin-top:0" value="Luffy Vermelho"></div>' +
+        '<div class="row gap-1"><span class="wf-pill">Formato: Padrão</span></div>' +
+        '<button type="button" class="wf-btn" data-go="13" style="margin-top:auto;">Salvar deck</button>';
+    }
+  });
+
+  reg(13, "Deck salvo, sucesso", 2, {
+    sub: "Snackbar com desfazer por 5 segundos",
+    comp: ["Confirmação Deck salvo", "Botão Ver decks", "Snackbar Salvo com Desfazer"],
+    est: ["Desfazer disponível por 5s"],
+    int: ["Desfazer volta a 12", "Ver decks leva a 14"],
+    render: function () {
+      return '<div style="margin-top:140px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;">' +
+        '<div class="wf-counter">Deck salvo</div>' +
+        '<p class="wf-muted">Luffy Vermelho · v1</p>' +
+        '<button type="button" class="wf-btn" data-go="14" style="margin-top:8px;">Ver decks</button>' +
+        '</div>' +
+        '<div class="wf-snack"><span>Salvo</span><button type="button" data-go="12">Desfazer</button></div>';
+    }
+  });
+
+  /* -------------------- BLOCO 3 · DECKS (14–20) -------------------- */
+  reg(14, "Lista de decks", 3, {
+    sub: "Decks ativos com versão, legalidade e amostra",
+    comp: ["Header com contagem e botão Novo deck", "Cards de deck com WR e n", "Estado de partidas insuficientes"],
+    est: ["Vazio", "Carregando em esqueleto", "Partidas insuficientes mostram quantas faltam"],
+    int: ["Card de deck leva a 15", "Novo deck leva a 06"],
+    render: function () {
+      var cards = DECKS.map(function (d, i) {
+        var wr = d.wr
+          ? '<div><strong class="wf-counter">' + d.wr + '</strong> <span class="wf-counter-label">win rate · n=' + d.n + '</span></div>'
+          : '<span class="wf-pill" data-kind="dashed">faltam ' + d.faltam + ' partidas</span>';
+        return '<div class="wf-card" data-go-deck="' + i + '">' +
+          '<div class="row gap-2"><div class="wf-img"></div><div style="flex:1"><h3>' + d.nome + '</h3><span class="wf-muted">Versão ' + d.versao + '</span></div><span class="wf-pill">' + d.legal + '</span></div>' +
+          wr + '</div>';
+      }).join("");
+      return '<div class="wf-topbar"><div><h2 class="wf-title">Decks</h2><p class="wf-muted">3 decks · 12 versões</p></div><button type="button" class="wf-btn wf-btn-sm" data-go="6">Novo deck</button></div>' + cards;
+    }
+  });
+
+  reg(15, "Detalhe do deck, Lista", 3, {
+    sub: "Aba Lista com quantidade e código",
+    comp: ["Header com nome e Voltar", "Abas Lista, Versões, Estatísticas", "Botões Editar e Compartilhar", "Lista de cartas"],
+    est: ["Carta com quantidade e código"],
+    int: ["Abas levam a 15, 16 e 17", "Editar leva a 18", "Compartilhar leva a 20"],
+    render: function () {
+      var rows = CARDS.map(function (c) {
+        return '<div class="wf-list-row"><span>' + Math.max(1, c.qty) + 'x ' + c.name + '</span><span class="wf-muted">' + c.code + '</span></div>';
+      }).join("");
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="14">Voltar</button><span class="wf-pill">v4 · Legal</span></div>' +
+        '<h2 class="wf-title">Luffy Vermelho</h2>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-go="15">Lista</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="16">Versões</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="17">Estatísticas</button></div>' +
+        '<div class="row gap-2"><button type="button" class="wf-btn" style="flex:1;" data-go="18">Editar</button><button type="button" class="wf-btn" style="flex:1;" data-variant="secondary" data-go="20">Compartilhar</button></div>' +
+        rows;
+    }
+  });
+
+  reg(16, "Detalhe do deck, Versões", 3, {
+    sub: "Timeline de versões com vigência e desempenho",
+    comp: ["Abas Lista, Versões, Estatísticas", "Timeline vertical", "Win rate e n por versão", "Diff resumido"],
+    est: ["Versão atual destacada"],
+    int: ["Abas levam a 15 e 17", "Voltar leva a 14"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="14">Voltar</button><span class="wf-pill">v4 · atual</span></div>' +
+        '<h2 class="wf-title">Luffy Vermelho</h2>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="15">Lista</button><button type="button" class="wf-btn wf-btn-sm" data-go="16">Versões</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="17">Estatísticas</button></div>' +
+        '<div class="wf-card" data-weight="primary"><strong>v4 · atual</strong><span class="wf-muted">Vigente desde 02/03 · WR 58% (n=36)</span><span class="wf-muted">Entraram: OP01-040 · Saíram: OP01-016</span></div>' +
+        '<div class="wf-card"><strong>v3</strong><span class="wf-muted">01/02 a 01/03 · WR 52% (n=18)</span></div>' +
+        '<div class="wf-card"><strong>v2</strong><span class="wf-muted">10/01 a 31/01 · WR 49% (n=9)</span></div>';
+    }
+  });
+
+  reg(17, "Detalhe do deck, Estatísticas", 3, {
+    sub: "Sem dados suficientes mostra o que falta",
+    comp: ["Abas Lista, Versões, Estatísticas", "Card win rate com n", "Pior matchup", "Card faltam 7 partidas"],
+    est: ["Sem dados exibe o que falta, nunca gráfico zerado"],
+    int: ["Abas levam a 15 e 16", "Registrar partida leva a 21"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="14">Voltar</button><span class="wf-pill">v4</span></div>' +
+        '<h2 class="wf-title">Luffy Vermelho</h2>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="15">Lista</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="16">Versões</button><button type="button" class="wf-btn wf-btn-sm" data-go="17">Estatísticas</button></div>' +
+        '<div class="wf-card"><span class="wf-counter-label">Win rate · n=36</span><strong class="wf-counter">58%</strong></div>' +
+        '<div class="wf-card"><span class="wf-counter-label">Pior matchup</span><strong>Enel Roxo · 41% (n=11)</strong></div>' +
+        '<div class="wf-card" data-weight="tertiary"><strong>Faltam 7 partidas</strong><span class="wf-muted">para concluir a amostra contra Zoro Verde.</span><button type="button" class="wf-btn wf-btn-sm" data-go="21">Registrar partida</button></div>';
+    }
+  });
+
+  reg(18, "Edição do deck", 3, {
+    sub: "Rascunho isolado e diálogo de saída funcional",
+    comp: ["Indicador rascunho não salvo", "Busca de cartas", "Lista editável", "Botão Salvar alterações"],
+    est: ["Rascunho não salvo visível", "Modal de saída bloqueia perda acidental"],
+    int: ["Voltar abre modal com 3 opções reais (Continuar, Descartar → 15, Salvar → 19)", "Salvar alterações leva a 19"],
+    mudou: "Removida a tabbar vazia que quebrava o layout e corrigido o modal de saída (agora não navega antes da escolha do usuário).",
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-exit-edit>Voltar</button><span class="wf-pill" data-kind="dashed">Rascunho não salvo</span></div>' +
+        '<h2 class="wf-title">Editar Luffy Vermelho</h2>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Buscar carta para adicionar">' +
+        '<div class="wf-list-row"><span>4x Usopp</span><span class="wf-muted">OP01-013</span></div>' +
+        '<div class="wf-list-row"><span>3x Roronoa Zoro</span><span class="wf-muted">OP01-024</span></div>' +
+        '<div class="wf-list-row"><span>1x Portgas D. Ace</span><span class="wf-muted">OP01-040</span></div>' +
+        '<button type="button" class="wf-btn" data-go="19" style="margin-top:auto;">Salvar alterações</button>';
+    }
+  });
+
+  reg(19, "Diff ao salvar", 3, {
+    sub: "Losango 2: criar nova versão ou substituir a atual",
+    comp: ["Duas colunas Adicionadas e Removidas", "Botão Salvar como nova versão", "Botão Substituir atual", "Banner de consequência"],
+    est: ["Aviso explícito de efeito no histórico ao substituir"],
+    int: ["Nova versão leva a 16", "Substituir atual leva a 16"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="18">Voltar</button></div>' +
+        '<h2 class="wf-title">Revisar alterações</h2>' +
+        '<div class="row gap-2" style="align-items:stretch;">' +
+        '<div class="wf-diff-col"><h4>Adicionadas</h4><span>+4x Usopp</span><span>+1x Ace</span></div>' +
+        '<div class="wf-diff-col"><h4>Removidas</h4><span>-2x Nami</span></div></div>' +
+        '<button type="button" class="wf-btn" data-go="16">Salvar como nova versão</button>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="16">Substituir atual</button>' +
+        '<div class="wf-banner">Substituir altera o win rate de todo o histórico desta versão.</div>';
+    }
+  });
+
+  reg(20, "Compartilhar", 3, {
+    sub: "Exportar texto, gerar imagem ou criar link público",
+    comp: ["Exportar texto", "Gerar imagem da decklist", "Criar link público com cadeado"],
+    est: ["Convidado vê rótulo requer conta no link público"],
+    int: ["Exportar e Gerar exibem toast", "Criar link público leva a 47"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="15">Voltar</button></div>' +
+        '<h2 class="wf-title">Compartilhar</h2>' +
+        '<div class="wf-card"><strong>Exportar texto</strong><span class="wf-muted">Padrão compatível com simuladores</span><button type="button" class="wf-btn wf-btn-sm" data-toast="Lista exportada para a área de transferência">Exportar</button></div>' +
+        '<div class="wf-card"><strong>Gerar imagem da decklist</strong><span class="wf-muted">Pronta para enviar no grupo da loja</span><button type="button" class="wf-btn wf-btn-sm" data-toast="Imagem da decklist gerada">Gerar</button></div>' +
+        '<div class="wf-card"><strong>🔒 Criar link público</strong><span class="wf-pill">requer conta</span><button type="button" class="wf-btn wf-btn-sm" data-go="47">Criar link</button></div>';
+    }
+  });
+
+  /* -------------------- BLOCO 4 · REGISTRO DE PARTIDA (21–27) -------------------- */
+  reg(21, "Registro, passo 1 de 4", 4, {
+    sub: "Deck pré-selecionado e Leader do oponente",
+    comp: ["Barra de progresso com 4 pontos", "Deck atual com Trocar", "Input Leader do oponente", "Chips recentes clicáveis", "Botão Avançar fixo"],
+    est: ["Nenhum deck cadastrado mostra atalho"],
+    int: ["Chips preenchem o input", "Trocar leva a 14", "Avançar leva a 22"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="5">Cancelar</button><div class="wf-progress"><span class="wf-dot" data-state="now"></span><span class="wf-dot"></span><span class="wf-dot"></span><span class="wf-dot"></span></div></div>' +
+        '<div class="wf-card"><div class="row" style="justify-content:space-between;"><div><span class="wf-muted">Meu deck</span><br><strong>Luffy Vermelho · v4</strong></div><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="14">Trocar</button></div></div>' +
+        '<div class="field"><label class="wf-muted" for="oppLeader">Leader do oponente</label><input id="oppLeader" class="wf-search" style="margin-top:0" placeholder="Buscar Leader do oponente" value="' + appState.oppLeaderInput + '"></div>' +
+        '<div class="row gap-1">' +
+        '<button type="button" class="wf-pill wf-chip-btn" data-fill-opp="Verde · Roronoa Zoro">Recente · Zoro</button>' +
+        '<button type="button" class="wf-pill wf-chip-btn" data-fill-opp="Amarelo · Enel">Favorito · Enel</button>' +
+        '</div>' +
+        '<button type="button" class="wf-btn" data-go="22" style="margin-top:auto;">Avançar</button>';
+    }
+  });
+
+  reg(22, "Registro, passo 2 de 4", 4, {
+    sub: "Resultado e formato da partida (BO1 / BO3)",
+    comp: ["Botões grandes Vitória e Derrota", "Alternador Melhor de 1 e Melhor de 3", "Botão Avançar"],
+    est: ["Melhor de 3 desdobra série na tela 23"],
+    int: ["Vitória ou Derrota levam a 24", "Melhor de 3 leva a 23"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="21">Voltar</button><div class="wf-progress"><span class="wf-dot" data-state="done"></span><span class="wf-dot" data-state="now"></span><span class="wf-dot"></span><span class="wf-dot"></span></div></div>' +
+        '<h2 class="wf-title">Resultado</h2>' +
+        '<div class="row gap-2"><button type="button" class="wf-btn" style="flex:1;padding:18px 12px;" data-go="24">Vitória</button><button type="button" class="wf-btn" style="flex:1;padding:18px 12px;" data-variant="secondary" data-go="24">Derrota</button></div>' +
+        '<div class="row gap-2" style="margin-top:8px;"><span class="wf-pill" data-active="true">Melhor de 1</span><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="23">Alternar para Melhor de 3</button></div>' +
+        '<button type="button" class="wf-btn" data-go="24" style="margin-top:auto;">Avançar</button>';
+    }
+  });
+
+  reg(23, "Registro, melhor de 3", 4, {
+    sub: "Agregado calculado dinamicamente pelo app",
+    comp: ["Card de agregado dinâmico", "Linhas Game 1, 2 e 3 com botões selecionáveis", "Botão Avançar"],
+    est: ["Agregado atualizado a cada toque"],
+    int: ["Botões Vitória/Derrota recalculam série", "Avançar leva a 24"],
+    mudou: "Interação real nos Games 1, 2 e 3 com recálculo dinâmico do placar agregado.",
+    render: function () {
+      var wins = appState.bo3.filter(function (x) { return x === "V"; }).length;
+      var losses = appState.bo3.filter(function (x) { return x === "D"; }).length;
+      var rows = appState.bo3.map(function (val, idx) {
+        return '<div class="wf-list-row"><span><strong>Game ' + (idx + 1) + '</strong></span><span class="row gap-1">' +
+          '<button type="button" class="wf-btn wf-btn-sm" data-bo3-game="' + idx + '" data-bo3-val="V"' + (val === "V" ? '' : ' data-variant="secondary"') + '>Vitória</button>' +
+          '<button type="button" class="wf-btn wf-btn-sm" data-bo3-game="' + idx + '" data-bo3-val="D"' + (val === "D" ? '' : ' data-variant="secondary"') + '>Derrota</button>' +
+          '</span></div>';
+      }).join("");
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="22">Voltar</button><div class="wf-progress"><span class="wf-dot" data-state="done"></span><span class="wf-dot" data-state="now"></span><span class="wf-dot"></span><span class="wf-dot"></span></div></div>' +
+        '<h2 class="wf-title">Série Melhor de 3</h2>' +
+        '<div class="wf-card" data-weight="primary" id="bo3Agg"><strong>Agregado: ' + wins + ' vitória(s) · ' + losses + ' derrota(s)</strong><span class="wf-muted">Calculado automaticamente</span></div>' +
+        rows +
+        '<button type="button" class="wf-btn" data-go="24" style="margin-top:auto;">Avançar</button>';
+    }
+  });
+
+  reg(24, "Registro, passo 3 de 4", 4, {
+    sub: "Losango 3: etapa extra opcional de contexto",
+    comp: ["Quatro cards de contexto", "Nota sob Contra amigo + atalho convidado", "Botão Pular contexto", "Botão Salvar sempre ativo"],
+    est: ["Nenhuma opção pré-selecionada"],
+    int: ["Casual ou Pular levam a 27", "Contra amigo leva a 25 (ou Gate 47 para convidado)", "Torneio leva a 26"],
+    mudou: "Card Contra amigo agora é clicável (leva a 25) com link discreto para simular o Gate de convidado (47).",
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="22">Voltar</button><div class="wf-progress"><span class="wf-dot" data-state="done"></span><span class="wf-dot" data-state="done"></span><span class="wf-dot" data-state="now"></span><span class="wf-dot"></span></div></div>' +
+        '<h2 class="wf-title">Contexto (opcional)</h2>' +
+        '<div class="wf-card" data-go="27"><strong>Casual</strong><span class="wf-muted">Partida livre ou treino</span></div>' +
+        '<div class="wf-card" id="ctxAmigo" data-go="25">' +
+        '<strong>Contra amigo</strong>' +
+        '<span class="wf-muted">O amigo precisa confirmar o resultado</span>' +
+        '<button type="button" class="wf-link-btn" data-go-stop="47">Simular convidado → Gate</button>' +
+        '</div>' +
+        '<div class="wf-card" data-go="26"><strong>Torneio local</strong><span class="wf-muted">Evento de loja ou semanal</span></div>' +
+        '<div class="wf-card" data-go="26"><strong>Torneio grande</strong><span class="wf-muted">Regional, Nacional ou circuito</span></div>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="27">Pular contexto</button>' +
+        '<button type="button" class="wf-btn" data-go="27" style="margin-top:auto;">Salvar</button>';
+    }
+  });
+
+  reg(25, "Registro, seletor de amigo", 4, {
+    sub: "Disponível apenas para usuários com conta",
+    comp: ["Campo de busca", "Lista de amigos recentes", "Botão Criar novo amigo"],
+    est: ["Lista vazia com atalho para adicionar"],
+    int: ["Escolher amigo leva a 27", "Criar novo amigo leva a 30"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="24">Voltar</button></div>' +
+        '<h2 class="wf-title">Escolher amigo</h2>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Buscar amigo">' +
+        '<div class="wf-list-row" data-go="27"><span><strong>Rodrigo</strong></span><span class="wf-muted">recente</span></div>' +
+        '<div class="wf-list-row" data-go="27"><span><strong>Mariana</strong></span><span class="wf-muted">recente</span></div>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="30" style="margin-top:auto;">Criar novo amigo</button>';
+    }
+  });
+
+  reg(26, "Registro, seletor de evento", 4, {
+    sub: "Vincular a torneio ativo, rodada e fase",
+    comp: ["Lista de eventos com rodada e fase", "Botão Salvar"],
+    est: ["Evento sem fase fica marcado como pendência"],
+    int: ["Escolher evento ou Salvar leva a 27"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="24">Voltar</button></div>' +
+        '<h2 class="wf-title">Escolher evento</h2>' +
+        '<div class="wf-list-row" data-go="27"><span><strong>Loja Calabouço</strong><br><span class="wf-muted">Torneio local</span></span><span class="wf-pill">Rodada 3</span></div>' +
+        '<div class="wf-list-row" data-go="27"><span><strong>Regional SP</strong><br><span class="wf-muted">Torneio grande</span></span><span class="wf-pill">Fase: Suíça</span></div>' +
+        '<button type="button" class="wf-btn" data-go="27" style="margin-top:auto;">Salvar</button>';
+    }
+  });
+
+  reg(27, "Salvamento", 4, {
+    sub: "Fila offline, erro discreto e snackbar com desfazer",
+    comp: ["Banner Offline com contador", "Banner discreto de erro de sincronização", "Botão Ver histórico", "Snackbar Salvo com Desfazer"],
+    est: ["Dados locais sempre preservados mesmo offline"],
+    int: ["Desfazer volta a 21", "Ver histórico leva a 37"],
+    render: function () {
+      return '<div class="wf-banner" style="margin-top:16px;">Offline · 2 partidas na fila</div>' +
+        '<div style="margin-top:90px;text-align:center;"><div class="wf-counter">Partida salva</div><p class="wf-muted">Luffy Vermelho · registrada em 18s</p></div>' +
+        '<div class="wf-banner">Erro de sincronização. Dados locais preservados.</div>' +
+        '<button type="button" class="wf-btn" data-go="37" style="margin-top:auto;">Ver histórico</button>' +
+        '<div class="wf-snack"><span>Salvo</span><button type="button" data-go="21">Desfazer</button></div>';
+    }
+  });
+
+  /* -------------------- BLOCO 5 · AMIGOS (28–31) -------------------- */
+  reg(28, "Hub de amigos", 5, {
+    sub: "Placares de confronto direto e pendências",
+    comp: ["Sino com contador", "Botão Adicionar", "Busca", "Lista com placar e pendências"],
+    est: ["Selo de pendências por amigo"],
+    int: ["Sino leva a 45", "Adicionar leva a 30", "Amigo leva a 31", "Ver estado vazio leva a 29"],
+    render: function () {
+      return '<div class="wf-topbar"><h2 class="wf-title">Amigos</h2><span class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-go="45">🔔 2</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="30">Adicionar</button></span></div>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Buscar amigo">' +
+        '<div class="wf-list-row" data-go="31"><span><strong>Rodrigo</strong><br><span class="wf-muted">Última: hoje</span></span><span class="wf-pill">2 pendentes · 3-1</span></div>' +
+        '<div class="wf-list-row" data-go="31"><span><strong>Mariana</strong><br><span class="wf-muted">Última: ontem</span></span><span class="wf-pill">0 · 2-2</span></div>' +
+        '<button type="button" class="wf-link-btn" data-go="29" style="margin-top:8px;">Ver estado vazio</button>';
+    }
+  });
+
+  reg(29, "Hub vazio", 5, {
+    sub: "Uso solo completo, sem pressão social",
+    comp: ["Placeholder visual", "Explicação do hub", "Botão Adicionar amigo", "Botão Continuar sozinho"],
+    est: ["Hub vazio explica o valor sem culpa"],
+    int: ["Adicionar amigo leva a 30", "Continuar sozinho leva a 05"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="28">Voltar</button><span class="wf-pill">Amigos</span></div>' +
+        '<div style="margin-top:90px;text-align:center;"><div class="wf-img" style="margin:0 auto 12px;width:72px;height:72px;"></div><strong>Registre resultados com amigos</strong><p class="wf-muted" style="margin-top:4px;">Quando seu amigo confirmar, o placar fica registrado para os dois.</p></div>' +
+        '<button type="button" class="wf-btn" data-go="30">Adicionar amigo</button>' +
+        '<button type="button" class="wf-btn" data-variant="ghost" data-go="5">Continuar sozinho</button>';
+    }
+  });
+
+  reg(30, "Adicionar amigo", 5, {
+    sub: "Código de convite e contatos",
+    comp: ["Campo de código", "Banner código inválido", "Botão Copiar meu convite", "Lista de contatos"],
+    est: ["Código inválido", "Convite pendente"],
+    int: ["Copiar convite dispara toast", "Voltar leva a 28"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="28">Voltar</button></div>' +
+        '<h2 class="wf-title">Adicionar amigo</h2>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Código do amigo">' +
+        '<div class="wf-banner">Código inválido. Confira os caracteres.</div>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-toast="Link de convite copiado">Copiar meu convite</button>' +
+        '<div class="wf-list-row"><span>Contatos</span><span class="wf-muted">Convite pendente</span></div>';
+    }
+  });
+
+  reg(31, "Perfil do amigo", 5, {
+    sub: "Placar de confronto direto e desempenho por deck",
+    comp: ["Placar grande 3 × 1", "Contador aguardando confirmação", "Botão Registrar partida contra", "Histórico com badge e Contestar", "Tabela por deck"],
+    est: ["Linhas pendentes com ação Contestar"],
+    int: ["Registrar contra leva a 21", "Contestar leva a 46"],
+    render: function () {
+      var rows = MATCHES.map(function (m) {
+        var st = m.estado ? '<span class="wf-pill" data-kind="dashed">' + m.estado + '</span>' : '';
+        var btn = m.estado === "Pendente" ? '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="46">Contestar</button>' : '';
+        return '<div class="wf-list-row"><span>' + m.dia + ' ' + m.hora + '<br><span class="wf-muted">' + m.res + '</span></span><span class="row gap-1">' + st + btn + '</span></div>';
+      }).join("");
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="28">Voltar</button></div>' +
+        '<h2 class="wf-title">Rodrigo</h2>' +
+        '<div class="wf-card" style="text-align:center;"><span class="wf-counter-label">2 aguardando confirmação</span><div style="font-size:34px;font-weight:800;">3 × 1</div><span class="wf-muted">Placar de confronto direto</span></div>' +
+        '<button type="button" class="wf-btn" data-go="21">Registrar partida contra</button>' +
+        rows +
+        '<div class="wf-card"><strong>Desempenho por deck meu</strong><span class="wf-muted">Luffy Vermelho: 3-1 · Zoro Verde: 0-0</span></div>';
+    }
+  });
+
+  /* -------------------- BLOCO 6 · TORNEIOS (32–36) -------------------- */
+  reg(32, "Lista de eventos", 6, {
+    sub: "Escopo em três níveis e campanhas ativas",
+    comp: ["Seletor de escopo Por torneio / Por tipo / Geral", "Botão Criar evento", "Lista de eventos ativos"],
+    est: ["Eventos ativos e encerrados"],
+    int: ["Por tipo leva a 48", "Geral leva a 39", "Criar evento leva a 33", "Loja leva a 34", "Regional leva a 35"],
+    render: function () {
+      return '<div class="wf-topbar"><h2 class="wf-title">Eventos</h2><button type="button" class="wf-btn wf-btn-sm" data-go="33">Criar evento</button></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm">Por torneio</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="48">Por tipo</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="39">Geral</button></div>' +
+        '<div class="wf-list-row" data-go="34"><span><strong>Loja Calabouço</strong><br><span class="wf-muted">Hoje · Loja · Pequeno · 16</span></span><span class="wf-pill">Ativo</span></div>' +
+        '<div class="wf-list-row" data-go="35"><span><strong>Regional SP</strong><br><span class="wf-muted">Sáb · Regional · Grande · 140</span></span><span class="wf-pill">Ativo</span></div>';
+    }
+  });
+
+  reg(33, "Criar evento", 6, {
+    sub: "Tipo define profundidade e destino; porte sugere rodadas",
+    comp: ["Seletor Tipo do torneio", "Seletor Porte", "Sugestão dinâmica de rodadas", "Campos Regulation e Fase condicionais"],
+    est: ["Campos extras exibidos para Regional, Treasure Cup, Nacional e Mundial"],
+    int: ["Alterar porte recalcula rodadas (4/6/8)", "Loja/Local navega para 34; Regional+ navega para 35"],
+    mudou: "Lógica interativa: porte atualiza rodadas sugeridas e tipo alterna campos extras e tela de destino (34 ou 35).",
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="32">Voltar</button></div>' +
+        '<h2 class="wf-title">Criar evento</h2>' +
+        '<div class="field"><label class="wf-muted" for="tipoEv">Tipo do torneio</label><select id="tipoEv" class="wf-search" style="margin-top:0"><option value="Loja">Loja</option><option value="Torneio Local">Torneio Local</option><option value="Regional">Regional</option><option value="Treasure Cup">Treasure Cup</option><option value="Nacional">Nacional</option><option value="Mundial">Mundial</option></select></div>' +
+        '<div class="field"><label class="wf-muted" for="porteEv">Porte</label><select id="porteEv" class="wf-search" style="margin-top:0"><option value="4">Pequeno (até 32 jogadores)</option><option value="6">Médio (33 a 128 jogadores)</option><option value="8">Grande (acima de 128 jogadores)</option></select></div>' +
+        '<div class="field"><label class="wf-muted" for="nomeEv">Nome do evento</label><input id="nomeEv" class="wf-search" style="margin-top:0" placeholder="Ex: Semanal da Loja"></div>' +
+        '<div id="extraEventFields" class="wf-card" hidden>' +
+        '<strong style="font-size:13px;">Configuração de torneio grande</strong>' +
+        '<input class="wf-search" style="margin-top:0" value="Regulation 2026" aria-label="Regulation">' +
+        '<select class="wf-search" style="margin-top:0" aria-label="Fase inicial"><option>Fase inicial: Suíça</option><option>Fase inicial: Top cut</option></select>' +
+        '</div>' +
+        '<p class="wf-muted" id="rodadasSugeridas">Rodadas sugeridas: 4</p>' +
+        '<button type="button" class="wf-btn" id="btnCriarEvento" style="margin-top:auto;">Criar evento</button>';
+    }
+  });
+
+  reg(34, "Evento local em andamento", 6, {
+    sub: "Fluxo curto com avanço automático de rodada",
+    comp: ["Header tipo e porte", "Rodada atual em destaque", "Lista de rodadas", "Botões Registrar e Encerrar"],
+    est: ["Rodada atual destacada"],
+    int: ["Registrar partida incrementa rodada + toast", "Atalho leva a 21", "Encerrar leva a 36"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="32">Voltar</button><span class="wf-pill">Loja · Pequeno · 16</span></div>' +
+        '<h2 class="wf-title">Loja Calabouço</h2>' +
+        '<div class="wf-card" style="text-align:center;"><span class="wf-counter-label">Rodada atual</span><div class="wf-counter" data-round>' + appState.localRound + '</div></div>' +
+        '<div class="wf-list-row"><span>Rodada 1</span><span class="wf-pill">Concluída</span></div>' +
+        '<div class="wf-list-row"><span>Rodada ' + appState.localRound + '</span><span class="wf-pill" data-kind="dashed">Em andamento</span></div>' +
+        '<button type="button" class="wf-btn" data-advance-round>Registrar partida (+1 rodada)</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="21">Abrir tela de registro</button>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="36" style="margin-top:auto;">Encerrar evento</button>';
+    }
+  });
+
+  reg(35, "Evento grande em andamento", 6, {
+    sub: "Acompanhamento de campanha com fase fixa no topo",
+    comp: ["Header com regulation", "Card fixo de status", "Alternador funcional Suíça / Top cut", "Botões Registrar e Encerrar"],
+    est: ["Evento fixo no topo durante registro"],
+    int: ["Alternador atualiza fase exibida", "Registrar leva a 21", "Encerrar leva a 36"],
+    render: function () {
+      var isSuica = appState.eventPhase === "Suíça";
+      var labelFase = isSuica ? "Fixo: Rodada 5 · Suíça" : "Fixo: Top 8 · Top cut (BO3)";
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="32">Voltar</button><span class="wf-pill">Regional · Grande · Reg. 2026</span></div>' +
+        '<div class="wf-card" data-weight="primary"><strong>Regional SP</strong><span class="wf-muted" id="phaseLabel">' + labelFase + '</span></div>' +
+        '<div class="row gap-1">' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-set-phase="Suíça"' + (isSuica ? '' : ' data-variant="secondary"') + '>Suíça</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-set-phase="Top cut"' + (!isSuica ? '' : ' data-variant="secondary"') + '>Top cut</button>' +
+        '</div>' +
+        '<div class="wf-counter" style="text-align:center;margin:16px 0;">' + (isSuica ? "Rodada 5" : "Top 8") + '</div>' +
+        '<button type="button" class="wf-btn" data-go="21">Registrar partida</button>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="36" style="margin-top:auto;">Encerrar evento</button>';
+    }
+  });
+
+  reg(36, "Encerramento de evento", 6, {
+    sub: "Colocação final, participantes e pendências de fase",
+    comp: ["Campos colocação e participantes", "Banner de pendência de fase", "Card resumo da campanha", "Botão Concluir evento"],
+    est: ["Partidas sem fase sinalizadas antes de concluir"],
+    int: ["Concluir evento leva a 32"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="34">Voltar</button></div>' +
+        '<h2 class="wf-title">Encerrar evento</h2>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Colocação final (ex: 3º lugar)">' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Número de participantes">' +
+        '<div class="wf-banner">2 partidas sem fase: pendência antes de concluir.</div>' +
+        '<div class="wf-card"><strong>Resumo da campanha</strong><span class="wf-muted">WR 60% · n=10 partidas</span></div>' +
+        '<button type="button" class="wf-btn" data-go="32" style="margin-top:auto;">Concluir evento</button>';
+    }
+  });
+
+  /* -------------------- BLOCO 7 · HISTÓRICO E ANÁLISE (37–41, 48) -------------------- */
+  reg(37, "Histórico", 7, {
+    sub: "Timeline filtrável com fila de pendências e aviso de conta",
+    comp: ["Seletor de escopo", "Chips de filtro", "Banner fila de pendências", "Banner aviso de conta", "Timeline agrupada"],
+    est: ["Filtro sem resultado com limpar", "Badges de estado por linha"],
+    int: ["Fila leva a 38", "Aviso de conta leva a 42", "Partida de amigo leva a 46"],
+    render: function () {
+      var rows = MATCHES.map(function (m) {
+        var goAttr = m.estado ? ' data-go="46"' : '';
+        var badge = m.estado ? ' <span class="wf-pill" data-kind="dashed">' + m.estado + '</span>' : '';
+        return '<div class="wf-list-row"' + goAttr + '><span>' + m.hora + ' · ' + m.evento + '<br><span class="wf-muted">' + m.oponente + '</span></span><span class="row gap-1">' + badge + '<span class="wf-pill">' + m.res + '</span></span></div>';
+      }).join("");
+      return '<div class="wf-topbar"><h2 class="wf-title">Histórico</h2></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="32">Por torneio</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="48">Por tipo</button><button type="button" class="wf-btn wf-btn-sm">Geral</button></div>' +
+        '<div class="row gap-1"><span class="wf-pill">Deck</span><span class="wf-pill">Amigo</span><span class="wf-pill">Evento</span><span class="wf-pill">Período</span></div>' +
+        '<div class="wf-banner" data-go="38"><span>3 partidas na fila de pendências</span><strong>Ver →</strong></div>' +
+        '<div class="wf-banner" style="border-style:dashed;"><span>Cadastre uma conta para proteger este histórico.</span><button type="button" class="wf-btn wf-btn-sm" data-go="42">Ver</button></div>' +
+        '<strong class="wf-muted">Hoje</strong>' + rows;
+    }
+  });
+
+  reg(38, "Fila de pendências", 7, {
+    sub: "Dados faltantes e o que cada correção desbloqueia",
+    comp: ["Card de pendência com impacto na análise", "Botão Corrigir", "Card aviso de dados locais"],
+    est: ["Pendências agrupadas por prioridade"],
+    int: ["Corrigir leva a 21", "Ver aviso leva a 42"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="37">Voltar</button></div>' +
+        '<h2 class="wf-title">Pendências</h2>' +
+        '<div class="wf-card"><strong>Partida de 18:12</strong><span class="wf-muted">Falta: Leader do oponente</span><span class="wf-muted">Desbloqueia: matchup na análise</span><button type="button" class="wf-btn wf-btn-sm" data-go="21">Corrigir</button></div>' +
+        '<div class="wf-card" data-weight="tertiary"><strong>Este histórico vive só neste aparelho</strong><span class="wf-muted">3 decks e 24 partidas em risco.</span><button type="button" class="wf-btn wf-btn-sm" data-go="42">Ver aviso</button></div>';
+    }
+  });
+
+  reg(39, "Análise, visão geral", 7, {
+    sub: "Win rate com n visível e sub-navegação de análise",
+    comp: ["Seletor de escopo", "Sub-abas Visão geral / Matchups / Evolução", "Card WR com n", "Gráfico placeholder", "Card amostra insuficiente"],
+    est: ["Amostra insuficiente nunca exibe percentual"],
+    int: ["Sub-abas levam a 39, 40 e 41", "Por tipo leva a 48"],
+    render: function () {
+      return '<div class="wf-topbar"><h2 class="wf-title">Análise</h2></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="32">Por torneio</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="48">Por tipo</button><button type="button" class="wf-btn wf-btn-sm">Geral</button></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-pill wf-chip-btn" data-active="true" data-go="39">Visão geral</button><button type="button" class="wf-pill wf-chip-btn" data-go="40">Matchups</button><button type="button" class="wf-pill wf-chip-btn" data-go="41">Evolução</button></div>' +
+        '<div class="wf-card"><span class="wf-counter-label">Win rate · n=36</span><strong class="wf-counter">58%</strong></div>' +
+        '<div class="wf-hatch" style="height:110px;display:flex;align-items:center;justify-content:center;">Gráfico de tendência (placeholder)</div>' +
+        '<div class="wf-card" data-weight="tertiary"><strong>Amostra insuficiente</strong><span class="wf-muted">Faltam 7 partidas para exibir percentual de Zoro Verde.</span><button type="button" class="wf-btn wf-btn-sm" data-go="21">Registrar partida</button></div>';
+    }
+  });
+
+  reg(40, "Análise, matchups", 7, {
+    sub: "Losango 4: amostra mínima e delta contra baseline",
+    comp: ["Seletor de escopo", "Sub-abas de análise no topo", "Heatmap com células hachuradas", "Lista por desvio", "Card faltam 7 partidas"],
+    est: ["Células sem dados hachuradas, nunca vazias como negativo"],
+    int: ["Sub-abas alternam entre 39, 40 e 41", "Registrar leva a 21", "Tabbar sempre visível"],
+    mudou: "Adicionadas tabbar inferior e sub-abas de análise no topo para evitar beco sem saída no mobile.",
+    render: function () {
+      return '<div class="wf-topbar"><h2 class="wf-title">Matchups</h2></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="32">Por torneio</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="48">Por tipo</button><button type="button" class="wf-btn wf-btn-sm">Geral</button></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-pill wf-chip-btn" data-go="39">Visão geral</button><button type="button" class="wf-pill wf-chip-btn" data-active="true" data-go="40">Matchups</button><button type="button" class="wf-pill wf-chip-btn" data-go="41">Evolução</button></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;"><span class="wf-hatch" style="height:34px;"></span><span style="background:#e4e4e7;height:34px;border-radius:4px;"></span><span style="background:#a1a1aa;height:34px;border-radius:4px;"></span><span class="wf-hatch" style="height:34px;"></span></div>' +
+        '<div class="wf-list-row"><span>Enel Roxo</span><span class="wf-muted">−11 pts vs baseline</span></div>' +
+        '<div class="wf-list-row"><span>Kaido Azul</span><span class="wf-muted">+6 pts vs baseline</span></div>' +
+        '<div class="wf-card" data-weight="tertiary"><strong>Faltam 7 partidas</strong><span class="wf-muted">para concluir leitura contra Law Roxo.</span><button type="button" class="wf-btn wf-btn-sm" data-go="21">Registrar</button></div>';
+    }
+  });
+
+  reg(41, "Análise, evolução por versão", 7, {
+    sub: "Curva de desempenho ao longo das alterações",
+    comp: ["Seletor de escopo", "Sub-abas de análise no topo", "Timeline de versões com WR", "Atalho Ver versão"],
+    est: ["Versão sem amostra suficiente sinalizada"],
+    int: ["Sub-abas alternam entre 39, 40 e 41", "Ver versão leva a 16", "Tabbar sempre visível"],
+    mudou: "Adicionadas tabbar inferior e sub-abas de análise no topo para navegação fluida no mobile.",
+    render: function () {
+      return '<div class="wf-topbar"><h2 class="wf-title">Evolução</h2></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="32">Por torneio</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="48">Por tipo</button><button type="button" class="wf-btn wf-btn-sm">Geral</button></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-pill wf-chip-btn" data-go="39">Visão geral</button><button type="button" class="wf-pill wf-chip-btn" data-go="40">Matchups</button><button type="button" class="wf-pill wf-chip-btn" data-active="true" data-go="41">Evolução</button></div>' +
+        '<div class="wf-card"><strong>v4 · 58% (n=36)</strong><span class="wf-muted">entrou OP01-040</span></div>' +
+        '<div class="wf-card"><strong>v3 · 52% (n=18)</strong><span class="wf-muted">saiu OP01-016</span></div>' +
+        '<div class="wf-card"><strong>v2 · 49% (n=9)</strong></div>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="16">Ver detalhe da versão</button>';
+    }
+  });
+
+  /* -------------------- BLOCO 8 · CONTA E CONFIRMAÇÕES (42–47) -------------------- */
+  reg(42, "Aviso de conta, estágio 2", 8, {
+    sub: "Aviso pós-investimento com contagem real de dados",
+    comp: ["Ícone de aparelho", "Explicação objetiva do risco", "Contagem real (3 decks e 24 partidas)", "Botões Criar conta e Agora não"],
+    est: ["Acionado após a primeira partida salva"],
+    int: ["Criar conta leva a 43", "Agora não volta a 37"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="37">Voltar</button></div>' +
+        '<div class="wf-card" style="margin-top:48px;"><div class="wf-img" style="width:48px;height:48px;"></div><strong>Este histórico vive só neste aparelho</strong><span class="wf-muted">Trocar de celular, desinstalar ou limpar os dados apaga tudo.</span><strong>3 decks e 24 partidas em risco</strong><button type="button" class="wf-btn" data-go="43">Criar conta</button><button type="button" class="wf-btn" data-variant="ghost" data-go="37">Agora não</button></div>';
+    }
+  });
+
+  reg(43, "Criar conta com migração", 8, {
+    sub: "Nenhum dado local é apagado antes do envio confirmado",
+    comp: ["Resumo de itens", "Barra de progresso", "Lista com checks", "Banner falha de rede", "Botões Simular conflito e Concluir"],
+    est: ["Migração em andamento", "Falha com fila preservada"],
+    int: ["Simular conflito leva a 44", "Concluir leva a 05"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="42">Voltar</button></div>' +
+        '<h2 class="wf-title">Migrar dados</h2>' +
+        '<div class="wf-counter" style="font-size:18px;">3 decks · 24 partidas · 3 versões</div>' +
+        '<div style="height:6px;background:#e4e4e7;border-radius:3px;overflow:hidden;"><div style="width:72%;height:100%;background:#52525b;"></div></div>' +
+        '<div class="wf-list-row"><span>Decks</span><span class="wf-pill">✓</span></div>' +
+        '<div class="wf-list-row"><span>Partidas</span><span class="wf-pill">✓</span></div>' +
+        '<div class="wf-banner">Falha de rede. A fila local foi preservada.</div>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="44">Simular conflito</button>' +
+        '<button type="button" class="wf-btn" data-go="5" style="margin-top:auto;">Concluir</button>';
+    }
+  });
+
+  reg(44, "Conflito entre dados", 8, {
+    sub: "Escolha explícita entre aparelho e nuvem",
+    comp: ["Coluna Aparelho", "Coluna Conta na nuvem", "Três ações explícitas", "Aviso irreversível"],
+    est: ["Nunca resolve conflito automaticamente"],
+    int: ["Manter nuvem, Mesclar ou Manter aparelho levam a 05"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="43">Voltar</button></div>' +
+        '<h2 class="wf-title">Conflito de dados</h2>' +
+        '<div class="row gap-2" style="align-items:stretch;"><div class="wf-diff-col"><h4>Aparelho</h4><span>3 decks</span><span>24 partidas</span><span class="wf-muted">Última: hoje</span></div><div class="wf-diff-col"><h4>Conta na nuvem</h4><span>2 decks</span><span>17 partidas</span><span class="wf-muted">Última: ontem</span></div></div>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="5">Manter nuvem</button><span class="wf-muted">Descarta o aparelho.</span>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="5">Mesclar os dois</button><span class="wf-muted">Combina os registros.</span>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="5">Manter aparelho</button><span class="wf-muted">Substitui a nuvem.</span>' +
+        '<div class="wf-banner">Esta escolha não pode ser desfeita.</div>';
+    }
+  });
+
+  reg(45, "Central de confirmações", 8, {
+    sub: "Abas funcionais para pendentes, contestadas e histórico",
+    comp: ["Header com contador", "Abas Pendentes, Contestadas e Histórico", "Cards com ações de confirmação"],
+    est: ["Filtro dinâmico por aba"],
+    int: ["Abas filtram cards", "Confirmar ou Contestar levam a 46"],
+    render: function () {
+      var tab = appState.confTab;
+      var content = "";
+      if (tab === "pendentes") {
+        content = '<div class="wf-card"><div class="row gap-2"><div class="wf-img" style="width:36px;height:36px;"></div><div><strong>Rodrigo</strong><br><span class="wf-muted">Reportou 3-1 · prazo 48h</span></div></div><div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-go="46">Confirmar</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="46">Contestar</button></div></div>';
+      } else if (tab === "contestadas") {
+        content = '<div class="wf-card" style="border-style:dashed;"><strong>Mariana contestou</strong><span class="wf-muted">Motivo: Game 2 foi outro resultado.</span><div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="46">Ver detalhe</button><button type="button" class="wf-btn wf-btn-sm" data-toast="Correção aceita">Aceitar correção</button></div></div>';
+      } else {
+        content = '<div class="wf-card"><strong>Rodrigo · 2-1</strong><span class="wf-pill">Confirmado</span><span class="wf-muted">Ontem às 21:03</span></div>' +
+          '<div class="wf-card"><strong>Lucas · 1-0</strong><span class="wf-pill">Decurso de prazo (72h)</span><span class="wf-muted">Há 4 dias</span></div>';
+      }
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="28">Voltar</button><span class="wf-pill">2 pendentes</span></div>' +
+        '<h2 class="wf-title">Confirmações</h2>' +
+        '<div class="row gap-1">' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-conf-tab="pendentes"' + (tab === "pendentes" ? '' : ' data-variant="secondary"') + '>Pendentes</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-conf-tab="contestadas"' + (tab === "contestadas" ? '' : ' data-variant="secondary"') + '>Contestadas</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-conf-tab="historico"' + (tab === "historico" ? '' : ' data-variant="secondary"') + '>Histórico</button>' +
+        '</div>' + content;
+    }
+  });
+
+  reg(46, "Detalhe de partida contra amigo", 8, {
+    sub: "Consolida os 4 estados de confirmação mútua",
+    comp: ["Seletor rápido dos 4 estados para teste", "Badge de estado", "Linha do tempo vertical", "Comparação Meu lado vs Lado do amigo"],
+    est: ["Pendente", "Confirmado", "Confirmado por decurso de prazo (72h)", "Contestado"],
+    int: ["Pills alternam o estado em tempo real", "Confirmar volta a 45"],
+    mudou: "Consolida definitivamente os 4 estados (antiga tela 32 removida) com seletor rápido para demonstração em teste.",
+    render: function () {
+      var st = appState.friendMatchStatus;
+      var meta = {
+        pendente: { label: "Pendente", kind: "dashed", note: "Aguardando resposta do amigo (restam 48h).", action: "Confirmar agora" },
+        confirmado: { label: "Confirmado", kind: "solid", note: "Ambos confirmaram. Somado ao placar de confronto.", action: "Voltar às confirmações" },
+        decurso: { label: "Confirmado por decurso (72h)", kind: "solid", note: "Sem resposta em 72h. Registro original validado.", action: "Voltar às confirmações" },
+        contestado: { label: "Contestado", kind: "dashed", note: "Suspenso do placar de confronto até acordo.", action: "Aceitar revisão" }
+      }[st];
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="45">Voltar</button><span class="wf-pill"' + (meta.kind === "dashed" ? ' data-kind="dashed"' : '') + '>' + meta.label + '</span></div>' +
+        '<h2 class="wf-title">Eu × Rodrigo</h2>' +
+        '<p class="wf-muted">Testar estado:</p>' +
+        '<div class="row gap-1">' +
+        '<button type="button" class="wf-pill wf-chip-btn" data-friend-st="pendente" data-active="' + (st === "pendente") + '">Pendente</button>' +
+        '<button type="button" class="wf-pill wf-chip-btn" data-friend-st="confirmado" data-active="' + (st === "confirmado") + '">Confirmado</button>' +
+        '<button type="button" class="wf-pill wf-chip-btn" data-friend-st="decurso" data-active="' + (st === "decurso") + '">Decurso 72h</button>' +
+        '<button type="button" class="wf-pill wf-chip-btn" data-friend-st="contestado" data-active="' + (st === "contestado") + '">Contestado</button>' +
+        '</div>' +
+        '<div class="wf-banner">' + meta.note + '</div>' +
+        '<div class="wf-list-row"><span>Reportada em 12/05 19:40</span></div>' +
+        '<div class="wf-list-row"><span>Alertada em 12/05 19:41</span></div>' +
+        '<div class="wf-list-row"><span>Regra de prazo: 72h</span></div>' +
+        '<div class="row gap-2" style="align-items:stretch;"><div class="wf-diff-col"><h4>Meu lado</h4><span>Luffy · Venci</span></div><div class="wf-diff-col"><h4>Lado do amigo</h4><span>Zoro · ' + (st === "contestado" ? "Divergente" : "Perdeu") + '</span></div></div>' +
+        '<button type="button" class="wf-btn" data-go="45" style="margin-top:auto;">' + meta.action + '</button>';
+    }
+  });
+
+  reg(47, "Gate de conta no hub de amigos", 8, {
+    sub: "Principal gatilho de conversão com copy funcional",
+    comp: ["Placeholder de ícone", "Razão funcional da conta", "Lista de 3 benefícios", "Botão Criar conta", "Botão Continuar sozinho"],
+    est: ["Exibido para convidado em Amigos, Contra amigo ou Link público"],
+    int: ["Criar conta leva a 03", "Continuar sozinho leva a 05"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="24">Voltar</button></div>' +
+        '<div style="margin-top:48px;text-align:center;"><div class="wf-img" style="margin:0 auto 12px;width:64px;height:64px;"></div><h2 class="wf-title">Criar conta para jogar com amigos</h2><p class="wf-muted" style="margin-top:6px;">Seu amigo precisa ter você como pessoa identificada para confirmar o resultado.</p></div>' +
+        '<ul class="wf-muted" style="padding-left:20px;display:grid;gap:4px;"><li>Confirmação mútua de partidas</li><li>Placar de confronto direto</li><li>Histórico protegido na nuvem</li></ul>' +
+        '<button type="button" class="wf-btn" data-go="3">Criar conta</button>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="5">Continuar registrando sozinho</button>';
+    }
+  });
+
+  /* -------------------- BLOCO 7 (CONTINUAÇÃO) · TELA 48 -------------------- */
+  reg(48, "Análise por tipo de torneio", 7, {
+    sub: "Comparação de contexto: loja vs. regional",
+    comp: ["Seletor de escopo", "Barras comparativas por tipo com WR e n", "Estado amostra insuficiente", "Card primário Leitura"],
+    est: ["Menos de 10 partidas exibe amostra insuficiente"],
+    int: ["Por torneio leva a 32", "Geral leva a 39", "Tabbar sempre visível"],
+    mudou: "Tabbar inferior visível para navegação consistente entre escopos no mobile.",
+    render: function () {
+      var tipos = [
+        { nome: "Loja", wr: "60%", n: 80, pct: 60 },
+        { nome: "Regional", wr: "35%", n: 45, pct: 35 },
+        { nome: "Nacional", wr: null, n: 6, pct: 12 }
+      ];
+      var rows = tipos.map(function (t) {
+        var bar = '<div style="height:8px;background:#e4e4e7;border-radius:4px;overflow:hidden;"><div style="width:' + t.pct + '%;height:100%;background:#52525b;"></div></div>';
+        var val = t.n < 10
+          ? '<span class="wf-pill" data-kind="dashed">amostra insuficiente (n=' + t.n + ')</span>'
+          : '<strong>' + t.wr + ' · n=' + t.n + '</strong>';
+        return '<div class="wf-card"><strong>' + t.nome + '</strong>' + val + bar + '</div>';
+      }).join("");
+      return '<div class="wf-topbar"><h2 class="wf-title">Por tipo de torneio</h2></div>' +
+        '<div class="row gap-1"><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="32">Por torneio</button><button type="button" class="wf-btn wf-btn-sm">Por tipo</button><button type="button" class="wf-btn wf-btn-sm" data-variant="secondary" data-go="39">Geral</button></div>' +
+        rows +
+        '<div class="wf-card" data-weight="primary"><strong>Leitura</strong><span class="wf-muted">60% em loja e 35% em regional indica lacuna de preparação para meta mais competitivo, não problema de deck.</span></div>';
+    }
+  });
+
+  /* -------------------- BLOCO 9 · SISTEMA (49–51) -------------------- */
+  reg(49, "Perfil e configurações", 9, {
+    sub: "Conta, fila de sincronização e privacidade",
+    comp: ["Dados da conta", "Status de sincronização com contador", "Notificações", "Privacidade", "Sair e Excluir conta"],
+    est: ["Contador de pendências"],
+    int: ["Sair leva a 50", "Excluir conta leva a 51"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="5">Voltar</button></div>' +
+        '<h2 class="wf-title">Perfil</h2>' +
+        '<div class="wf-card"><strong>Lucas Medeiros</strong><span class="wf-muted">lucas@email.com</span></div>' +
+        '<div class="wf-list-row"><span>Sincronização</span><span class="wf-pill">2 pendentes</span></div>' +
+        '<div class="wf-list-row"><span>Notificações</span><span class="wf-muted">Ativadas</span></div>' +
+        '<div class="wf-list-row"><span>Privacidade</span><span class="wf-muted">Amigos</span></div>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="50" style="margin-top:auto;">Sair</button>' +
+        '<button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="51">Excluir conta</button>';
+    }
+  });
+
+  reg(50, "Sair", 9, {
+    sub: "Nunca decide automaticamente pelos dados locais",
+    comp: ["Explicação", "Botão Manter dados locais", "Botão Limpar dados"],
+    est: ["Escolha explícita obrigatória"],
+    int: ["Manter dados ou Limpar dados levam a 02"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-variant="ghost" data-go="49">Cancelar</button></div>' +
+        '<div style="margin-top:90px;"><h2 class="wf-title">Sair da conta</h2><p class="wf-muted" style="margin-top:4px;">Escolha o que fazer com os dados salvos neste aparelho.</p></div>' +
+        '<button type="button" class="wf-btn" data-variant="secondary" data-go="2">Manter dados locais</button>' +
+        '<button type="button" class="wf-btn" data-variant="destructive" data-go="2">Limpar dados</button>';
+    }
+  });
+
+  reg(51, "Exclusão de conta", 9, {
+    sub: "Estado final irreversível com saída segura em destaque",
+    comp: ["Aviso sobre placares de amigos", "Campo de confirmação por digitação", "Botão Voltar em destaque", "Botão Confirmar exclusão"],
+    est: ["Estado final irreversível"],
+    int: ["Voltar em destaque leva a 49", "Confirmar exclusão leva a 02"],
+    render: function () {
+      return '<div class="wf-topbar"><button type="button" class="wf-btn wf-btn-sm" data-go="49">Voltar</button></div>' +
+        '<h2 class="wf-title">Excluir conta</h2>' +
+        '<div class="wf-banner">Os placares com amigos serão mantidos apenas do lado deles.</div>' +
+        '<input class="wf-search" style="margin-top:0" placeholder="Digite EXCLUIR">' +
+        '<button type="button" class="wf-btn" data-go="49" style="margin-top:auto;">Voltar</button>' +
+        '<button type="button" class="wf-btn" data-variant="destructive" data-go="2">Confirmar exclusão</button>';
+    }
+  });
+
+  /* ========================================================================
+     4. NAVEGAÇÃO, TABBAR E RENDERIZAÇÃO
+     ======================================================================== */
+  var TAB_MAP = { decks: 14, registrar: 21, historico: 37, analise: 39, amigos: 28 };
+  var TAB_BAR_SCREENS = { 5: 1, 14: 1, 28: 1, 32: 1, 37: 1, 39: 1, 40: 1, 41: 1, 48: 1 };
+  var SNACK_SCREENS = { 13: 1, 27: 1 };
+
+  var currentId = 1;
+  var searchTerm = "";
+
+  function byId(id) {
+    for (var i = 0; i < SCREENS.length; i++) {
+      if (SCREENS[i].id === id) return SCREENS[i];
+    }
+    return null;
+  }
+
+  function blockName(id) {
+    for (var i = 0; i < BLOCKS.length; i++) {
+      if (BLOCKS[i].id === id) return BLOCKS[i].name;
+    }
+    return "";
+  }
+
+  function activeTabFor(id) {
+    if (id === 14) return "decks";
+    if (id === 21) return "registrar";
+    if (id === 37) return "historico";
+    if (id === 39 || id === 40 || id === 41 || id === 48) return "analise";
+    if (id === 28) return "amigos";
+    return null;
+  }
+
+  function renderTree() {
+    var tree = document.getElementById("tree");
+    var html = "";
+    BLOCKS.forEach(function (b) {
+      var items = SCREENS.filter(function (s) { return s.block === b.id; });
+      if (searchTerm) {
+        items = items.filter(function (s) {
+          var full = String(s.id).padStart(2, "0") + " " + s.title;
+          return full.toLowerCase().indexOf(searchTerm) !== -1;
+        });
+        if (!items.length) return;
+      }
+      html += '<div class="wf-block"><div class="wf-block-title"><span>' + b.id + ' · ' + b.name + '</span><span class="wf-count">' + items.length + ' telas</span></div>';
+      items.forEach(function (s) {
+        var cur = s.id === currentId ? "true" : "false";
+        var badge = s.mudou ? '<span class="wf-new">nova/alterada</span>' : "";
+        html += '<button type="button" class="wf-tree-item" data-screen="' + s.id + '" aria-current="' + cur + '"><span>' + String(s.id).padStart(2, "0") + ' ' + s.title + '</span>' + badge + '</button>';
+      });
+      html += '</div>';
+    });
+    tree.innerHTML = html || '<p class="wf-muted" style="margin-top:12px;">Nenhuma tela encontrada.</p>';
+    tree.querySelectorAll("[data-screen]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        go(parseInt(el.getAttribute("data-screen"), 10));
+      });
+    });
+  }
+
+  function renderNotes(s) {
+    function fill(id, list) {
+      document.getElementById(id).innerHTML = (list || []).map(function (t) {
+        return "<li>" + t + "</li>";
+      }).join("");
+    }
+    fill("notesComp", s.comp);
+    fill("notesEst", s.est);
+    fill("notesInt", s.int);
+    var m = document.getElementById("mudou");
+    m.innerHTML = s.mudou ? '<div class="wf-mudou"><strong>Mudou na v4:</strong> ' + s.mudou + '</div>' : "";
+  }
+
+  function bindScreenEvents(s) {
+    var screen = document.getElementById("screen");
+
+    /* Navegação padrão data-go */
+    screen.querySelectorAll("[data-go]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        go(parseInt(el.getAttribute("data-go"), 10));
+      });
+    });
+
+    /* Navegação com stopPropagation (ex: link de convidado dentro do card Contra amigo) */
+    screen.querySelectorAll("[data-go-stop]").forEach(function (el) {
+      el.addEventListener("click", function (e) {
+        e.stopPropagation();
+        go(parseInt(el.getAttribute("data-go-stop"), 10));
+      });
+    });
+
+    screen.querySelectorAll("[data-go-deck]").forEach(function (el) {
+      el.addEventListener("click", function () { go(15); });
+    });
+
+    screen.querySelectorAll("[data-dismiss]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var b = document.getElementById("homeBanner");
+        if (b) b.style.display = "none";
+      });
+    });
+
+    screen.querySelectorAll("[data-toast]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        showToast(el.getAttribute("data-toast"));
+      });
+    });
+
+    /* Ações específicas */
+    screen.querySelectorAll("[data-action]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var a = el.getAttribute("data-action");
+        if (a === "enviar") {
+          var r = screen.querySelector("[data-result]");
+          if (r) r.hidden = false;
+          showToast("Instruções enviadas");
+        } else if (a === "retry") {
+          showToast("Tentando recarregar a grade...");
+        } else if (a === "add") {
+          var lim = screen.querySelector("[data-limit]");
+          if (lim) lim.hidden = true;
+          showToast("Cópia adicionada");
+        } else if (a === "limit") {
+          var lim2 = screen.querySelector("[data-limit]");
+          if (lim2) lim2.hidden = false;
+          showToast("Limite de 4 cópias atingido");
+        } else if (a === "ignore-card") {
+          appState.importPendencies = 0;
+          showToast("Linha ignorada");
+          renderScreen(s);
+        }
+      });
+    });
+
+    /* Tela 06: Busca no banco de cartas (46/50 -> 50/50 + trava 5ª cópia) */
+    screen.querySelectorAll("[data-add]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var code = el.getAttribute("data-add");
+        var card = CARDS.filter(function (c) { return c.code === code; })[0];
+        if (!card) return;
+        var limitBanner = screen.querySelector("#limitInline");
+        if (card.qty >= 4) {
+          if (limitBanner) limitBanner.hidden = false;
+          showToast("Limite de 4 cópias atingido para " + card.name);
+          return;
+        }
+        if (limitBanner) limitBanner.hidden = true;
+        card.qty += 1;
+        var pill = screen.querySelector('[data-qty="' + code + '"]');
+        if (pill) pill.textContent = card.qty + "/4";
+        var total = getDeckTotal();
+        var counter = screen.querySelector("#deckCounter");
+        if (counter) counter.textContent = total + "/50";
+        var saveBtn = screen.querySelector("#saveDeck");
+        if (saveBtn) {
+          saveBtn.disabled = total < 50;
+          if (total === 50) showToast("Deck completo (50/50)! Botão Salvar habilitado.");
+        }
+      });
+    });
+
+    /* Tela 08: Seleção interativa de Leader */
+    screen.querySelectorAll("[data-leader]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        appState.selectedLeader = el.getAttribute("data-leader");
+        renderScreen(s);
+        showToast("Leader selecionado: " + appState.selectedLeader);
+      });
+    });
+
+    /* Tela 18: Modal de saída sem navegação prematura */
+    screen.querySelectorAll("[data-exit-edit]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        document.getElementById("exitDialog").showModal();
+      });
+    });
+
+    /* Tela 21: Chips de Leader do oponente */
+    var oppInput = screen.querySelector("#oppLeader");
+    if (oppInput) {
+      oppInput.addEventListener("input", function () {
+        appState.oppLeaderInput = oppInput.value;
+      });
+    }
+    screen.querySelectorAll("[data-fill-opp]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var val = el.getAttribute("data-fill-opp");
+        appState.oppLeaderInput = val;
+        if (oppInput) oppInput.value = val;
+        showToast("Oponente: " + val);
+      });
+    });
+
+    /* Tela 23: Recálculo dinâmico de BO3 */
+    screen.querySelectorAll("[data-bo3-game]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var idx = parseInt(el.getAttribute("data-bo3-game"), 10);
+        appState.bo3[idx] = el.getAttribute("data-bo3-val");
+        renderScreen(s);
+      });
+    });
+
+    /* Tela 33: Criar evento dinâmico */
+    var tipoEv = screen.querySelector("#tipoEv");
+    var porteEv = screen.querySelector("#porteEv");
+    var extraFields = screen.querySelector("#extraEventFields");
+    var rodadasTxt = screen.querySelector("#rodadasSugeridas");
+    var btnCriar = screen.querySelector("#btnCriarEvento");
+    if (tipoEv && porteEv && btnCriar) {
+      var isLargeType = function () {
+        return ["Regional", "Treasure Cup", "Nacional", "Mundial"].indexOf(tipoEv.value) !== -1;
+      };
+      var syncEventForm = function () {
+        rodadasTxt.textContent = "Rodadas sugeridas: " + porteEv.value;
+        extraFields.hidden = !isLargeType();
+      };
+      tipoEv.addEventListener("change", syncEventForm);
+      porteEv.addEventListener("change", syncEventForm);
+      btnCriar.addEventListener("click", function () {
+        go(isLargeType() ? 35 : 34);
+      });
+      syncEventForm();
+    }
+
+    /* Tela 34: Avançar rodada local */
+    screen.querySelectorAll("[data-advance-round]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        appState.localRound += 1;
+        renderScreen(s);
+        showToast("Rodada avançada para " + appState.localRound);
+      });
+    });
+
+    /* Tela 35: Alternador Suíça / Top cut */
+    screen.querySelectorAll("[data-set-phase]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        appState.eventPhase = el.getAttribute("data-set-phase");
+        renderScreen(s);
+        showToast("Fase alterada para " + appState.eventPhase);
+      });
+    });
+
+    /* Tela 45: Abas da central de confirmações */
+    screen.querySelectorAll("[data-conf-tab]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        appState.confTab = el.getAttribute("data-conf-tab");
+        renderScreen(s);
+      });
+    });
+
+    /* Tela 46: Alternador dos 4 estados de partida contra amigo */
+    screen.querySelectorAll("[data-friend-st]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        appState.friendMatchStatus = el.getAttribute("data-friend-st");
+        renderScreen(s);
+      });
+    });
+  }
+
+  function renderScreen(s) {
+    var screen = document.getElementById("screen");
+    screen.innerHTML = s.render();
+    screen.classList.toggle("has-tabbar", !!TAB_BAR_SCREENS[s.id]);
+    screen.classList.toggle("has-snack", !!SNACK_SCREENS[s.id]);
+
+    screen.classList.remove("wf-screen-anim");
+    void screen.offsetWidth;
+    screen.classList.add("wf-screen-anim");
+
+    var tabbar = document.getElementById("tabbar");
+    tabbar.hidden = !TAB_BAR_SCREENS[s.id];
+    var activeTab = activeTabFor(s.id);
+    tabbar.querySelectorAll("button").forEach(function (b) {
+      var key = b.getAttribute("data-tab");
+      b.setAttribute("aria-current", key === activeTab ? "true" : "false");
+      b.onclick = function () { go(TAB_MAP[key]); };
+    });
+
+    bindScreenEvents(s);
+  }
+
+  function go(id) {
+    var s = byId(id);
+    if (!s) return;
+    currentId = id;
+    document.getElementById("stageTitle").textContent = String(s.id).padStart(2, "0") + " · " + s.title;
+    document.getElementById("stageSub").textContent = s.sub;
+    document.getElementById("stageBlock").textContent = blockName(s.block);
+    renderScreen(s);
+    renderNotes(s);
+    renderTree();
+    /* CORREÇÃO CRÍTICA: reseta sempre o scroll do container rolável #screen */
+    document.getElementById("screen").scrollTop = 0;
+  }
+
+  /* ========================================================================
+     5. MAPA DE NAVEGAÇÃO E EVENTOS GLOBAIS
+     ======================================================================== */
+  function renderMap() {
+    var body = document.getElementById("mapBody");
+    var html = '<div class="wf-map-block" style="margin-top:0;">4 Losangos de decisão do produto</div>' +
+      '<div class="wf-diamond"><strong>1. Revisão do parser de deck</strong>10 (Importar) → 11 (Revisão) → 12 (Resumo)</div>' +
+      '<div class="wf-diamond"><strong>2. Escolha entre nova versão e substituição</strong>18 (Edição) → 19 (Diff ao salvar) → 16 (Versões)</div>' +
+      '<div class="wf-diamond"><strong>3. Etapa extra de contexto</strong>24 (Contexto) → 25 (Amigo), 26 (Evento), 27 (Salvar) ou 47 (Gate)</div>' +
+      '<div class="wf-diamond"><strong>4. Amostra suficiente para exibir percentual</strong>17, 39, 40, 48 (Amostra insuficiente) → 21 (Registrar)</div>';
+
+    BLOCKS.forEach(function (b) {
+      html += '<div class="wf-map-block">' + b.id + ' · ' + b.name + '</div>';
+      SCREENS.filter(function (s) { return s.block === b.id; }).forEach(function (s) {
+        html += '<div class="wf-map-item"><button type="button" data-map-go="' + s.id + '">' + String(s.id).padStart(2, "0") + ' · ' + s.title + '</button><span class="wf-muted">' + (s.mudou ? "alterada" : "") + '</span></div>';
+      });
+    });
+
+    body.innerHTML = html;
+    body.querySelectorAll("[data-map-go]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.getElementById("mapDialog").close();
+        go(parseInt(btn.getAttribute("data-map-go"), 10));
+      });
+    });
+  }
+
+  document.getElementById("searchInput").addEventListener("input", function (e) {
+    searchTerm = e.target.value.trim().toLowerCase();
+    renderTree();
+  });
+
+  var mapDialog = document.getElementById("mapDialog");
+  document.getElementById("openMap").addEventListener("click", function () {
+    renderMap();
+    mapDialog.showModal();
+  });
+  document.getElementById("closeMapBtn").addEventListener("click", function () {
+    mapDialog.close();
+  });
+  mapDialog.addEventListener("click", function (e) {
+    if (e.target === mapDialog) mapDialog.close();
+  });
+
+  /* Botões funcionais do modal da Tela 18 */
+  var exitDialog = document.getElementById("exitDialog");
+  document.getElementById("exitContinue").addEventListener("click", function () {
+    exitDialog.close();
+  });
+  document.getElementById("exitDiscard").addEventListener("click", function () {
+    exitDialog.close();
+    showToast("Alterações descartadas");
+    go(15);
+  });
+  document.getElementById("exitSave").addEventListener("click", function () {
+    exitDialog.close();
+    go(19);
+  });
+  exitDialog.addEventListener("click", function (e) {
+    if (e.target === exitDialog) exitDialog.close();
+  });
+
+  /* Inicialização */
+  go(1);
+})();
+</script>
+</body>
+</html>
